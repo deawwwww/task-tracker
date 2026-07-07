@@ -18,7 +18,6 @@ class MainActivity : ComponentActivity() {
             TaskDatabase::class.java,
             "tasks_database.db"
         )
-            .allowMainThreadQueries()
             .build()
 
         val taskRepository = TaskRepository(database.taskDao())

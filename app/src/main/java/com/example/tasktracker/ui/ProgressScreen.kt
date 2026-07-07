@@ -45,15 +45,16 @@ fun ProgressScreen(
         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
     )
     val currentMonthName = months[calendar.get(Calendar.MONTH)]
+    val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
 
     val dbRecords by repository.allTasksRecords.collectAsState(initial = emptyList())
 
     val habits = dbRecords.map { taskHistory ->
-        taskHistory.toUiModel(todayTimestamp)
+        taskHistory.toUiModel(todayTimestamp, currentDay)
     }
 
     val totalCompletedCount = habits.sumOf { it.completedDays }
-    val totalPossibleDays = habits.size * 31
+    val totalPossibleDays = habits.size * currentDay
     val successPercentage = if (totalPossibleDays > 0) (totalCompletedCount * 100) / totalPossibleDays else 0
 
     Scaffold(

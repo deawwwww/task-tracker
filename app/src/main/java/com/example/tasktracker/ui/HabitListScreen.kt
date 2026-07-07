@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.tasktracker.dataBase.TaskRepository
 import com.example.tasktracker.model.Habit
 import com.example.tasktracker.model.toUiModel
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,7 +51,7 @@ fun HabitListScreen(repository: TaskRepository, addHabitOnClick: () -> Unit) {
     val dbRecords by repository.allTasksRecords.collectAsState(initial = emptyList())
 
     val habits = dbRecords.map { taskHistory ->
-        taskHistory.toUiModel(todayTimestamp)
+        taskHistory.toUiModel(todayTimestamp, currentDay)
     }
 
     Scaffold(
@@ -96,6 +98,7 @@ fun HabitListScreen(repository: TaskRepository, addHabitOnClick: () -> Unit) {
 }
 @Composable
 fun HabitCard(habit: Habit, repository: TaskRepository, todayTimestamp: Long) {
+    val scope = rememberCoroutineScope()
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -123,12 +126,13 @@ fun HabitCard(habit: Habit, repository: TaskRepository, todayTimestamp: Long) {
                 checked = habit.isCompleted,
                 color = habit.color,
                 onClick = {
-                    // Переключаем статус задачи на противоположный в БД
-                    repository.CompleteTaskStatus(
-                        taskId = habit.id.toLong(),
-                        dateTimestamp = todayTimestamp,
-                        isTrue = !habit.isCompleted
-                    )
+                    scope.launch {
+                        repository.CompleteTaskStatus(
+                            taskId = habit.id.toLong(),
+                            dateTimestamp = todayTimestamp,
+                            isTrue = !habit.isCompleted
+                        )
+                    }
                 }
             )
         }

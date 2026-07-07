@@ -9,7 +9,7 @@ import androidx.compose.material.icons.filled.SportsMartialArts
 import androidx.compose.ui.graphics.Color
 import com.example.tasktracker.dataBase.TaskCompleteHistory
 
-fun TaskCompleteHistory.toUiModel(todayTimestamp: Long): Habit {
+fun TaskCompleteHistory.toUiModel(todayTimestamp: Long, currentDayOfMonth: Int): Habit {
 
     //иконка
     val (iconVector, color) = when (this.task.icon) {
@@ -36,6 +36,6 @@ fun TaskCompleteHistory.toUiModel(todayTimestamp: Long): Habit {
         color = color,
         icon = iconVector,
         completedDays = completedDaysCount,
-        totalDays = 31
+        totalDays = currentDayOfMonth
     )
 }

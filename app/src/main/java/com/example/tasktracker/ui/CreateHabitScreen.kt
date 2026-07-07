@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.tasktracker.dataBase.TaskRepository
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +35,8 @@ fun CreateHabitScreen(
 ) {
     var habitName by remember { mutableStateOf("") }
     var habitDescription by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
     val iconItems = remember {
         listOf(
             IconOption(Icons.Default.FitnessCenter, Color(0xFF81C784)),
@@ -136,11 +139,13 @@ fun CreateHabitScreen(
                     }
 
                     if (habitName.isNotBlank()) {
-                        repository.addTask(
-                            name = habitName,
-                            description = habitDescription,
-                            icon = iconName
-                        )
+                        scope.launch {
+                            repository.addTask(
+                                name = habitName,
+                                description = habitDescription,
+                                icon = iconName
+                            )
+                        }
                         onBackClick()
                     }
                 },

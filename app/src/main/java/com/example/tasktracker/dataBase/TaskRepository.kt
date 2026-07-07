@@ -7,12 +7,12 @@ class TaskRepository(private val taskDao: TaskDao) {
     val allTasksRecords : Flow<List<TaskCompleteHistory>>
         get() = taskDao.getAllTasksRecords()
 
-    fun addTask(name: String, description: String, icon: String) {
+    suspend fun addTask(name: String, description: String, icon: String) {
         val newTask = TaskEntity(name = name, description = description, icon = icon)
         taskDao.addTask(newTask)
     }
 
-    fun CompleteTaskStatus(taskId: Long, dateTimestamp: Long, isTrue: Boolean) {
+    suspend fun CompleteTaskStatus(taskId: Long, dateTimestamp: Long, isTrue: Boolean) {
         taskDao.deleteCompleteRecord(taskId, dateTimestamp)
 
         if (isTrue) {
@@ -21,7 +21,7 @@ class TaskRepository(private val taskDao: TaskDao) {
         }
     }
 
-    fun deleteTask(task : TaskEntity) {
+    suspend fun deleteTask(task : TaskEntity) {
         taskDao.deleteTask(task)
     }
 }
