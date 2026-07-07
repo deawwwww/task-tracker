@@ -2,7 +2,6 @@ package com.example.tasktracker
 
 
 
-
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
@@ -87,13 +86,7 @@ fun AppNavigation(repository: HabitRepository) {
                 )
             }
             composable("progress_screen") {
-                ProgressScreen(
-                    repository = repository,
-                    onBackClick = { navController.navigate("list_screen") {
-                        popUpTo(navController.graph.findStartDestination().id)
-                        launchSingleTop = true
-                    } }
-                )
+                ProgressScreen(repository = repository)
             }
         }
     }

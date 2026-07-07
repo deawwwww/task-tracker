@@ -10,6 +10,6 @@ data class Habit(
     val isCompleted: Boolean,
     val color: Color,
     val icon: ImageVector,
-    val completedDays: Int, // Для экрана прогресса
+    val completedDays: Int,
     val totalDays: Int = 31
 )

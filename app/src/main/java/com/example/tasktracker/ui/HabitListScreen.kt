@@ -29,15 +29,13 @@ fun HabitListScreen(repository: HabitRepository) {
     val habits = repository.getMockHabits()
 
     Scaffold(
-        containerColor = Color(0xFFF4F6F9), // Светло-серый фон приложения
+        containerColor = Color(0xFFF4F6F9),
         topBar = {
             TopAppBar(
                 title = { Text("Сегодня, 2 Июля", style = MaterialTheme.typography.titleLarge) },
-                // Гамбургер слева и иконка календаря справа удалены
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF4F6F9))
             )
         }
-        // FloatingActionButton (плюсик) полностью удален
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
