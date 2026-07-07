@@ -10,22 +10,51 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.tasktracker.data.HabitRepository
+import com.example.tasktracker.dataBase.TaskRepository
 import com.example.tasktracker.model.Habit
+import com.example.tasktracker.model.toUiModel
+import kotlinx.coroutines.flow.map
+import java.util.Calendar
+import kotlin.collections.map
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProgressScreen(
-    repository: HabitRepository,
+    repository: TaskRepository,
     onBackClick: () -> Unit
 ) {
-    val habits = repository.getMockHabits()
+
+    val calendar = Calendar.getInstance()
+    val todayTimestamp = (calendar.get(Calendar.YEAR) * 10000 +
+            (calendar.get(Calendar.MONTH) + 1) * 100 +
+            calendar.get(Calendar.DAY_OF_MONTH)).toLong()
+
+    val months = listOf(
+        "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+        "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    )
+    val currentMonthName = months[calendar.get(Calendar.MONTH)]
+
+    val dbRecords by repository.allTasksRecords.collectAsState(initial = emptyList())
+
+    val habits = dbRecords.map { taskHistory ->
+        taskHistory.toUiModel(todayTimestamp)
+    }
+
+    val totalCompletedCount = habits.sumOf { it.completedDays }
+    val totalPossibleDays = habits.size * 31
+    val successPercentage = if (totalPossibleDays > 0) (totalCompletedCount * 100) / totalPossibleDays else 0
 
     Scaffold(
         containerColor = Color(0xFFF4F6F9),
@@ -38,41 +67,76 @@ fun ProgressScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF4F6F9))
             )
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
-        ) {
-            // Верхний блок статистики
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+    )  { innerPadding ->
+        if (habits.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentAlignment = Alignment.Center
             ) {
-                Column {
-                    Text("Общий обзор", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
-                    Text("120", style = MaterialTheme.typography.headlineLarge)
-                    Text("Привычек выполнено", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("July", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
-                    Text("85%", style = MaterialTheme.typography.headlineLarge)
-                    Text("Процент выполнения", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                }
+                Text(text = "Нет данных для статистики", style = MaterialTheme.typography.bodyLarge, color = Color.Gray)
             }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("Общая статистика", color = Color(0xFF9E9E9E), fontSize = 14.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "$totalCompletedCount",
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Привычек выполнено", color = Color(0xFF9E9E9E), fontSize = 12.sp)
+                    }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Прогресс привычек", style = MaterialTheme.typography.titleMedium)
-                Text("Month", color = Color.Gray)
-            }
-            Spacer(modifier = Modifier.height(16.dp))
+                    // Правая колонка
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(text = currentMonthName, color = Color(0xFF9E9E9E), fontSize = 14.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "$successPercentage%",
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Процент выполнения", color = Color(0xFF9E9E9E), fontSize = 12.sp)
+                    }
+                }
 
-            // Список прогресса
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(habits) { habit ->
-                    ProgressItem(habit)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Прогресс привычек",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.Black
+                    )
+                }
+
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(habits) { habit ->
+                        ProgressItem(habit = habit)
+                    }
                 }
             }
         }

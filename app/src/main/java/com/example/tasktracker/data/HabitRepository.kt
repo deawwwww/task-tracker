@@ -12,11 +12,11 @@ import com.example.tasktracker.model.Habit
 class HabitRepository {
     fun getMockHabits(): List<Habit> {
         return listOf(
-            Habit(1, "Турники", 5, true, Color(0xFF81C784), Icons.Default.FitnessCenter, 30),
-            Habit(2, "Алгоритмы", 5, false, Color(0xFF64B5F6), Icons.Default.AccountTree, 25),
-            Habit(3, "Тяга", 5, false, Color(0xFFFFD54F), Icons.Default.SportsMartialArts, 18),
-            Habit(4, "Изучение языка", 5, false, Color(0xFFBA68C8), Icons.Default.MenuBook, 22),
-            Habit(5, "Медитация", 5, true, Color(0xFFAED581), Icons.Default.SelfImprovement, 29)
+            Habit(1, "Турники",  true, Color(0xFF81C784), Icons.Default.FitnessCenter, 30),
+            Habit(2, "Алгоритмы",  false, Color(0xFF64B5F6), Icons.Default.AccountTree, 25),
+            Habit(3, "Тяга",  false, Color(0xFFFFD54F), Icons.Default.SportsMartialArts, 18),
+            Habit(4, "Изучение языка",  false, Color(0xFFBA68C8), Icons.Default.MenuBook, 22),
+            Habit(5, "Медитация",  true, Color(0xFFAED581), Icons.Default.SelfImprovement, 29)
         )
     }
 }

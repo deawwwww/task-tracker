@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.SelfImprovement
@@ -25,18 +24,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.tasktracker.dataBase.TaskRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateHabitScreen(onBackClick: () -> Unit) {
-    var habitName by remember { mutableStateOf("Вечерняя пробежка") }
-    var habitDescription by remember { mutableStateOf("Пробежать 3 км в парке") }
+fun CreateHabitScreen(
+    repository: TaskRepository,
+    onBackClick: () -> Unit
+) {
+    var habitName by remember { mutableStateOf("") }
+    var habitDescription by remember { mutableStateOf("") }
     val iconItems = remember {
         listOf(
             IconOption(Icons.Default.FitnessCenter, Color(0xFF81C784)),
             IconOption(Icons.Default.AccountTree, Color(0xFF64B5F6)),
-            IconOption(Icons.Default.SportsMartialArts, Color(0xFFBA68C8)), // Выбранная на макете
-            IconOption(Icons.Default.MenuBook, Color(0xFFFFD54F)),
+            IconOption(Icons.Default.SportsMartialArts, Color(0xFFFFD54F)),
+            IconOption(Icons.Default.MenuBook, Color(0xFFBA68C8)),
             IconOption(Icons.Default.SelfImprovement, Color(0xFFAED581))
         )
     }
@@ -49,11 +52,6 @@ fun CreateHabitScreen(onBackClick: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.Check, contentDescription = "Сохранить")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF4F6F9))
@@ -69,7 +67,9 @@ fun CreateHabitScreen(onBackClick: () -> Unit) {
             Text("Название", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
             OutlinedTextField(
                 value = habitName,
-                onValueChange = { habitName = it },
+                onValueChange = { newValue ->
+                    habitName = newValue
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -125,7 +125,25 @@ fun CreateHabitScreen(onBackClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.weight(1f))
             Button(
-                onClick = onBackClick,
+                onClick = {
+                    val iconName = when (selectedIcon.icon) {
+                        Icons.Default.FitnessCenter -> "FitnessCenter"
+                        Icons.Default.AccountTree -> "AccountTree"
+                        Icons.Default.SportsMartialArts -> "SportsMartialArts"
+                        Icons.Default.MenuBook -> "MenuBook"
+                        Icons.Default.SelfImprovement -> "SelfImprovement"
+                        else -> "FitnessCenter"
+                    }
+
+                    if (habitName.isNotBlank()) {
+                        repository.addTask(
+                            name = habitName,
+                            description = habitDescription,
+                            icon = iconName
+                        )
+                        onBackClick()
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),

@@ -1,8 +1,10 @@
 package com.example.tasktracker.dataBase
 
+import kotlinx.coroutines.flow.Flow
+
 class TaskRepository(private val taskDao: TaskDao) {
 
-    val allTasksRecords : List<TaskCompleteHistory>
+    val allTasksRecords : Flow<List<TaskCompleteHistory>>
         get() = taskDao.getAllTasksRecords()
 
     fun addTask(name: String, description: String, icon: String) {
@@ -11,13 +13,14 @@ class TaskRepository(private val taskDao: TaskDao) {
     }
 
     fun CompleteTaskStatus(taskId: Long, dateTimestamp: Long, isTrue: Boolean) {
+        taskDao.deleteCompleteRecord(taskId, dateTimestamp)
+
         if (isTrue) {
             val record = TaskCompleteEntity(taskId = taskId, dateTimestamp = dateTimestamp)
             taskDao.addCompleteRecord(record)
-        } else {
-            taskDao.deleteCompleteRecord(taskId, dateTimestamp)
         }
     }
+
     fun deleteTask(task : TaskEntity) {
         taskDao.deleteTask(task)
     }
