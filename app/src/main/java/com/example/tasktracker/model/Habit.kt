@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 data class Habit(
     val id: Int,
     val name: String,
-    val streak: Int,
     val isCompleted: Boolean,
     val color: Color,
     val icon: ImageVector,

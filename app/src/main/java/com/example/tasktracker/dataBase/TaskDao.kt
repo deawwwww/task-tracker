@@ -5,28 +5,29 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
 
     //добавить задачу
     @Insert
-    fun addTask(task: TaskEntity): Long
+    suspend fun addTask(task: TaskEntity): Long
 
     //отметить задачу выполненной
     @Insert
-    fun addCompleteRecord(record: TaskCompleteEntity)
+    suspend fun addCompleteRecord(record: TaskCompleteEntity)
 
     //снять отметку о выполнении (если случайно нажал)
     @Query("DELETE FROM TaskCompleteEntity WHERE taskId = :taskId AND dateTimestamp = :date")
-    fun deleteCompleteRecord(taskId: Long, date: Long)
+    suspend fun deleteCompleteRecord(taskId: Long, date: Long)
 
     //все записи о всех задачах(для общей статы)
     @Transaction
     @Query("SELECT * FROM TaskEntity")
-    fun getAllTasksRecords(): List<TaskCompleteHistory>
+    fun getAllTasksRecords(): Flow<List<TaskCompleteHistory>>
 
     //удалить задачу
     @Delete
-    fun deleteTask(task: TaskEntity)
+    suspend fun deleteTask(task: TaskEntity)
 }

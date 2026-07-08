@@ -12,32 +12,75 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.tasktracker.data.HabitRepository
+import com.example.tasktracker.dataBase.TaskRepository
 import com.example.tasktracker.model.Habit
+import com.example.tasktracker.model.toUiModel
+import kotlinx.coroutines.launch
+import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HabitListScreen(repository: HabitRepository) {
-    val habits = repository.getMockHabits()
+fun HabitListScreen(repository: TaskRepository, addHabitOnClick: () -> Unit) {
+
+    val calendar = Calendar.getInstance()
+    val todayTimestamp = (calendar.get(Calendar.YEAR) * 10000 +
+            (calendar.get(Calendar.MONTH) + 1) * 100 +
+            calendar.get(Calendar.DAY_OF_MONTH)).toLong()
+
+    val months = listOf(
+        "Января", "Февраля", "Марта", "Апреля", "Мая", "Июня",
+        "Июля", "Августа", "Сентября", "Октября", "Ноября", "Декабря"
+    )
+    val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
+    val currentMonth = months[calendar.get(Calendar.MONTH)]
+    val date = "Сегодня, $currentDay $currentMonth"
+
+    val dbRecords by repository.allTasksRecords.collectAsState(initial = emptyList())
+
+    val habits = dbRecords.map { taskHistory ->
+        taskHistory.toUiModel(todayTimestamp, currentDay)
+    }
 
     Scaffold(
-        containerColor = Color(0xFFF4F6F9), // Светло-серый фон приложения
+        containerColor = Color(0xFFF4F6F9),
         topBar = {
             TopAppBar(
-                title = { Text("Сегодня, 2 Июля", style = MaterialTheme.typography.titleLarge) },
-                // Гамбургер слева и иконка календаря справа удалены
+                title = {
+                    Text(
+                        text = date,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF4F6F9))
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = addHabitOnClick,
+                containerColor = Color(0xFF4CAF50),
+                shape = CircleShape,
+                modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Добавить задачу",
+                    tint = Color.White
+                )
+            }
         }
-        // FloatingActionButton (плюсик) полностью удален
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
@@ -47,24 +90,22 @@ fun HabitListScreen(repository: HabitRepository) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(habits) { habit ->
-                HabitCard(habit = habit)
+                HabitCard(habit = habit, repository = repository, todayTimestamp = todayTimestamp)
             }
-            item { Spacer(modifier = Modifier.height(24.dp)) } // Небольшой отступ снизу
+            item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 }
 @Composable
-fun HabitCard(habit: Habit) {
+fun HabitCard(habit: Habit, repository: TaskRepository, todayTimestamp: Long) {
+    val scope = rememberCoroutineScope()
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -79,29 +120,37 @@ fun HabitCard(habit: Habit) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = habit.name, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = "\uD83D\uDD25 ${habit.streak} дней",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray
-                )
             }
-            CircularCheckbox(checked = habit.isCompleted, color = habit.color)
+            // Передаем id задачи, репозиторий и статус выполнения в чекбокс
+            CircularCheckbox(
+                checked = habit.isCompleted,
+                color = habit.color,
+                onClick = {
+                    scope.launch {
+                        repository.CompleteTaskStatus(
+                            taskId = habit.id.toLong(),
+                            dateTimestamp = todayTimestamp,
+                            isTrue = !habit.isCompleted
+                        )
+                    }
+                }
+            )
         }
     }
 }
 @Composable
-fun CircularCheckbox(checked: Boolean, color: Color) {
+fun CircularCheckbox(checked: Boolean, color: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(28.dp)
             .clip(CircleShape)
             .border(2.dp, if (checked) color else Color.LightGray, CircleShape)
             .background(if (checked) color else Color.Transparent)
-            .clickable { /* Здесь будет логика клика */ },
+            .clickable { onClick() }, // Обрабатываем клик по чекбоксу
         contentAlignment = Alignment.Center
     ) {
         if (checked) {
-            Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         }
     }
 }

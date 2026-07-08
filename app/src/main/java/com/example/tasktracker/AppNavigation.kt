@@ -18,12 +18,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.tasktracker.data.HabitRepository
+import com.example.tasktracker.dataBase.TaskRepository
 import com.example.tasktracker.ui.CreateHabitScreen
 import com.example.tasktracker.ui.HabitListScreen
 import com.example.tasktracker.ui.ProgressScreen
 
 @Composable
-fun AppNavigation(repository: HabitRepository) {
+fun AppNavigation(repository: TaskRepository) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -42,18 +43,6 @@ fun AppNavigation(repository: HabitRepository) {
                     },
                     icon = { Icon(Icons.Default.CheckCircle, contentDescription = "Задачи") },
                     label = { Text("Задачи") }
-                )
-                NavigationBarItem(
-                    selected = currentRoute == "create_screen",
-                    onClick = {
-                        navController.navigate("create_screen") {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(Icons.Default.AddCircle, contentDescription = "Создать") },
-                    label = { Text("Создать") }
                 )
                 NavigationBarItem(
                     selected = currentRoute == "progress_screen",
@@ -76,10 +65,14 @@ fun AppNavigation(repository: HabitRepository) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable("list_screen") {
-                HabitListScreen(repository = repository)
+                HabitListScreen(
+                    repository = repository,
+                    addHabitOnClick = { navController.navigate("create_screen") }
+                )
             }
             composable("create_screen") {
                 CreateHabitScreen(
+                    repository = repository,
                     onBackClick = { navController.navigate("list_screen") {
                         popUpTo(navController.graph.findStartDestination().id)
                         launchSingleTop = true
