@@ -2,7 +2,6 @@ package com.example.tasktracker
 
 
 
-
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
@@ -13,13 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.tasktracker.data.HabitRepository
+import androidx.navigation.navArgument
 import com.example.tasktracker.dataBase.TaskRepository
 import com.example.tasktracker.ui.CreateHabitScreen
+import com.example.tasktracker.ui.EditHabitScreen
 import com.example.tasktracker.ui.HabitListScreen
 import com.example.tasktracker.ui.ProgressScreen
 
@@ -67,7 +68,10 @@ fun AppNavigation(repository: TaskRepository) {
             composable("list_screen") {
                 HabitListScreen(
                     repository = repository,
-                    addHabitOnClick = { navController.navigate("create_screen") }
+                    addHabitOnClick = { navController.navigate("create_screen") },
+                    onHabitClick = { taskId ->
+                        navController.navigate("edit_screen/$taskId")
+                    }
                 )
             }
             composable("create_screen") {
@@ -80,12 +84,22 @@ fun AppNavigation(repository: TaskRepository) {
                 )
             }
             composable("progress_screen") {
-                ProgressScreen(
+                ProgressScreen(repository = repository)
+            }
+            composable(
+                route = "edit_screen/{taskId}",
+                arguments = listOf(navArgument("taskId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val taskId = backStackEntry.arguments?.getLong("taskId") ?: return@composable
+                EditHabitScreen(
+                    taskId = taskId,
                     repository = repository,
-                    onBackClick = { navController.navigate("list_screen") {
-                        popUpTo(navController.graph.findStartDestination().id)
-                        launchSingleTop = true
-                    } }
+                    onBackClick = {
+                        navController.navigate("list_screen") {
+                            popUpTo(navController.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
         }

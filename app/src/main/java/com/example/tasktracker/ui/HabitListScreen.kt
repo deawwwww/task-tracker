@@ -2,7 +2,6 @@ package com.example.tasktracker.ui
 
 
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,13 +32,15 @@ import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HabitListScreen(repository: TaskRepository, addHabitOnClick: () -> Unit) {
-
+fun HabitListScreen(
+    repository: TaskRepository,
+    addHabitOnClick: () -> Unit,
+    onHabitClick: (Long) -> Unit
+) {
     val calendar = Calendar.getInstance()
     val todayTimestamp = (calendar.get(Calendar.YEAR) * 10000 +
             (calendar.get(Calendar.MONTH) + 1) * 100 +
             calendar.get(Calendar.DAY_OF_MONTH)).toLong()
-
     val months = listOf(
         "Января", "Февраля", "Марта", "Апреля", "Мая", "Июня",
         "Июля", "Августа", "Сентября", "Октября", "Ноября", "Декабря"
@@ -53,7 +54,6 @@ fun HabitListScreen(repository: TaskRepository, addHabitOnClick: () -> Unit) {
     val habits = dbRecords.map { taskHistory ->
         taskHistory.toUiModel(todayTimestamp, currentDay)
     }
-
     Scaffold(
         containerColor = Color(0xFFF4F6F9),
         topBar = {
@@ -90,22 +90,36 @@ fun HabitListScreen(repository: TaskRepository, addHabitOnClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(habits) { habit ->
-                HabitCard(habit = habit, repository = repository, todayTimestamp = todayTimestamp)
+                HabitCard(
+                    habit = habit,
+                    repository = repository,
+                    todayTimestamp = todayTimestamp,
+                    onCardClick = { onHabitClick(habit.id.toLong()) }
+                )
             }
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 }
 @Composable
-fun HabitCard(habit: Habit, repository: TaskRepository, todayTimestamp: Long) {
+fun HabitCard(
+    habit: Habit,
+    repository: TaskRepository,
+    todayTimestamp: Long,
+    onCardClick: () -> Unit
+) {
     val scope = rememberCoroutineScope()
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCardClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -121,7 +135,6 @@ fun HabitCard(habit: Habit, repository: TaskRepository, todayTimestamp: Long) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = habit.name, style = MaterialTheme.typography.bodyLarge)
             }
-            // Передаем id задачи, репозиторий и статус выполнения в чекбокс
             CircularCheckbox(
                 checked = habit.isCompleted,
                 color = habit.color,
@@ -146,7 +159,7 @@ fun CircularCheckbox(checked: Boolean, color: Color, onClick: () -> Unit) {
             .clip(CircleShape)
             .border(2.dp, if (checked) color else Color.LightGray, CircleShape)
             .background(if (checked) color else Color.Transparent)
-            .clickable { onClick() }, // Обрабатываем клик по чекбоксу
+            .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         if (checked) {
