@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -16,24 +14,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.tasktracker.data.HabitRepository
 import com.example.tasktracker.dataBase.TaskRepository
 import com.example.tasktracker.model.Habit
 import com.example.tasktracker.model.toUiModel
-import kotlinx.coroutines.flow.map
 import java.util.Calendar
-import kotlin.collections.map
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProgressScreen(
-    repository: TaskRepository,
-    onBackClick: () -> Unit
-) {
+fun ProgressScreen(repository: TaskRepository) {
 
     val calendar = Calendar.getInstance()
     val todayTimestamp = (calendar.get(Calendar.YEAR) * 10000 +
@@ -46,29 +37,22 @@ fun ProgressScreen(
     )
     val currentMonthName = months[calendar.get(Calendar.MONTH)]
     val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
-
     val dbRecords by repository.allTasksRecords.collectAsState(initial = emptyList())
-
     val habits = dbRecords.map { taskHistory ->
         taskHistory.toUiModel(todayTimestamp, currentDay)
     }
-
     val totalCompletedCount = habits.sumOf { it.completedDays }
     val totalPossibleDays = habits.size * currentDay
     val successPercentage = if (totalPossibleDays > 0) (totalCompletedCount * 100) / totalPossibleDays else 0
-
     Scaffold(
         containerColor = Color(0xFFF4F6F9),
         topBar = {
             TopAppBar(
                 title = { Text("Прогресс") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) { Icon(Icons.Default.ArrowBack, "Назад") }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFF4F6F9))
             )
         }
-    )  { innerPadding ->
+    ) { innerPadding ->
         if (habits.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -101,8 +85,6 @@ fun ProgressScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("Привычек выполнено", color = Color(0xFF9E9E9E), fontSize = 12.sp)
                     }
-
-                    // Правая колонка
                     Column(horizontalAlignment = Alignment.End) {
                         Text(text = currentMonthName, color = Color(0xFF9E9E9E), fontSize = 14.sp)
                         Spacer(modifier = Modifier.height(4.dp))
@@ -116,7 +98,6 @@ fun ProgressScreen(
                         Text("Процент выполнения", color = Color(0xFF9E9E9E), fontSize = 12.sp)
                     }
                 }
-
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -130,9 +111,8 @@ fun ProgressScreen(
                         color = Color.Black
                     )
                 }
-
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(habits) { habit ->
@@ -143,37 +123,58 @@ fun ProgressScreen(
         }
     }
 }
-
 @Composable
 fun ProgressItem(habit: Habit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val progressFraction = if (habit.totalDays > 0) {
+        (habit.completedDays.toFloat() / habit.totalDays.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(100.dp))
+            .background(Color.White)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(progressFraction)
+                .fillMaxHeight()
+                .background(habit.color.copy(alpha = 0.35f))
+        )
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(habit.color.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(habit.icon, contentDescription = null, tint = habit.color, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = habit.icon,
+                        contentDescription = null,
+                        tint = habit.color,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = habit.name, style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = habit.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Black
+                )
             }
-            Text(text = "${habit.completedDays}/${habit.totalDays} дней", style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = "${habit.completedDays}/${habit.totalDays} дней",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.DarkGray
+            )
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { habit.completedDays.toFloat() / habit.totalDays.toFloat() },
-            modifier = Modifier.fillMaxWidth().height(8.dp),
-            color = habit.color,
-            trackColor = habit.color.copy(alpha = 0.2f),
-            strokeCap = StrokeCap.Round
-        )
     }
 }

@@ -21,6 +21,14 @@ class TaskRepository(private val taskDao: TaskDao) {
         }
     }
 
+    suspend fun getTaskById(taskId: Long): TaskEntity? {
+        return taskDao.getTaskById(taskId)
+    }
+
+    suspend fun updateTask(task: TaskEntity) {
+        taskDao.updateTask(task)
+    }
+
     suspend fun deleteTask(task : TaskEntity) {
         taskDao.deleteTask(task)
     }

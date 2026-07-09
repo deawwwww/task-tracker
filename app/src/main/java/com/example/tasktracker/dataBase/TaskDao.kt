@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,6 +18,16 @@ interface TaskDao {
     //отметить задачу выполненной
     @Insert
     suspend fun addCompleteRecord(record: TaskCompleteEntity)
+
+    // получить задачу по ID
+
+    @Query("SELECT * FROM TaskEntity WHERE uniqueTaskId = :id")
+    suspend fun getTaskById(id: Long): TaskEntity?
+
+    // обновить список задач на главном экране
+
+    @Update
+    suspend fun updateTask(task: TaskEntity)
 
     //снять отметку о выполнении (если случайно нажал)
     @Query("DELETE FROM TaskCompleteEntity WHERE taskId = :taskId AND dateTimestamp = :date")
